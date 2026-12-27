@@ -28,7 +28,10 @@ function showHome() {
 document.querySelectorAll("[data-mode]").forEach((el) =>
   el.addEventListener("click", () => showMode(el.dataset.mode))
 );
-document.querySelectorAll("[data-back]").forEach((el) => el.addEventListener("click", showHome));
+document.querySelectorAll("[data-back]").forEach((el) => el.addEventListener("click", () => {
+  stopQrCamera();
+  showHome();
+}));
 
 function formatSize(bytes) {
   if (bytes < 1024) return bytes + " B";
@@ -161,15 +164,112 @@ document.getElementById("delete-button").addEventListener("click", async () => {
   }
 });
 
+
+const cameraButton = document.getElementById("start-camera");
+const qrImageInput = document.getElementById("qr-image-input");
+const qrReader = document.getElementById("qr-reader");
+const scannerStatus = document.getElementById("scanner-status");
+let qrScanner = null;
+let cameraRunning = false;
+
+function extractDownloadToken(value) {
+  const raw = String(value || "").trim();
+  if (/^[a-f0-9]{64}$/i.test(raw)) return raw.toLowerCase();
+  try {
+    const parsed = new URL(raw);
+    const match = parsed.pathname.match(/^\\/d\\/([a-f0-9]{64})\\/?$/i);
+    if (match) return match[1].toLowerCase();
+  } catch {}
+  return null;
+}
+
+function openScannedCode(value) {
+  const token = extractDownloadToken(value);
+  if (!token) {
+    scannerStatus.textContent = "QR tidak dikenali. Gunakan QR dari dspQR Transfer.";
+    scannerStatus.className = "hint error";
+    return false;
+  }
+  stopQrCamera();
+  window.location.href = "/d/" + encodeURIComponent(token);
+  return true;
+}
+
+async function stopQrCamera() {
+  if (qrScanner && cameraRunning) {
+    try { await qrScanner.stop(); } catch {}
+    cameraRunning = false;
+  }
+  if (qrScanner) {
+    try { await qrScanner.clear(); } catch {}
+    qrScanner = null;
+  }
+  qrReader.hidden = true;
+  cameraButton.textContent = "Buka kamera";
+}
+
+cameraButton.addEventListener("click", async () => {
+  if (cameraRunning) {
+    await stopQrCamera();
+    scannerStatus.textContent = "Kamera dihentikan.";
+    return;
+  }
+  if (!window.Html5Qrcode) {
+    scannerStatus.textContent = "Modul scanner gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.";
+    scannerStatus.className = "hint error";
+    return;
+  }
+  qrReader.hidden = false;
+  scannerStatus.textContent = "Meminta izin kamera...";
+  scannerStatus.className = "hint";
+  qrScanner = new Html5Qrcode("qr-reader");
+  try {
+    await qrScanner.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 240, height: 240 } },
+      (decodedText) => openScannedCode(decodedText),
+      () => {}
+    );
+    cameraRunning = true;
+    cameraButton.textContent = "Matikan kamera";
+    scannerStatus.textContent = "Arahkan kamera ke QR Code dspQR.";
+  } catch (error) {
+    scannerStatus.textContent = "Kamera tidak dapat dibuka. Izinkan akses kamera atau pilih gambar QR.";
+    scannerStatus.className = "hint error";
+    await stopQrCamera();
+  }
+});
+
+qrImageInput.addEventListener("change", async () => {
+  const file = qrImageInput.files && qrImageInput.files[0];
+  if (!file) return;
+  if (!window.Html5Qrcode) {
+    scannerStatus.textContent = "Modul pembaca QR belum dimuat. Periksa koneksi internet.";
+    scannerStatus.className = "hint error";
+    return;
+  }
+  await stopQrCamera();
+  scannerStatus.textContent = "Membaca QR dari gambar...";
+  scannerStatus.className = "hint";
+  const imageScanner = new Html5Qrcode("qr-reader");
+  try {
+    const decodedText = await imageScanner.scanFile(file, true);
+    openScannedCode(decodedText);
+  } catch {
+    scannerStatus.textContent = "QR tidak ditemukan atau gambar kurang jelas. Coba gambar lain.";
+    scannerStatus.className = "hint error";
+  } finally {
+    try { await imageScanner.clear(); } catch {}
+    qrImageInput.value = "";
+  }
+});
+
 document.getElementById("download-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const raw = document.getElementById("download-input").value.trim();
   const output = document.getElementById("download-message");
-  let token = raw;
-  try {
-    if (raw.includes("://")) token = new URL(raw).pathname.split("/").filter(Boolean).pop();
-  } catch {}
-  if (!/^[a-f0-9]{64}$/.test(token)) {
+  const token = extractDownloadToken(raw);
+  if (!token) {
     output.textContent = "Link atau token tidak valid. Pastikan Anda menyalin link dspQR dengan benar.";
     output.className = "message error";
     return;
