@@ -70,7 +70,14 @@
     <section class="panel mode-panel" id="download-panel" hidden aria-labelledby="download-title">
       <p class="eyebrow">DOWNLOAD MODE</p>
       <h2 id="download-title">Terima file</h2>
-      <p class="intro">Jika QR Code sudah dipindai, halaman download akan terbuka otomatis. Anda juga bisa menempelkan link atau token di bawah.</p>
+      <p class="intro">Pindai QR menggunakan kamera, pilih gambar QR dari perangkat, atau tempelkan link/token secara manual.</p>
+      <div class="scanner-actions">
+        <button class="secondary-button" id="start-camera" type="button">Buka kamera</button>
+        <label class="secondary-button file-scan-button" for="qr-image-input">Pilih gambar QR</label>
+        <input id="qr-image-input" type="file" accept="image/*" hidden>
+      </div>
+      <div id="qr-reader" class="qr-reader" hidden></div>
+      <p class="hint scanner-hint" id="scanner-status" role="status">Kamera membutuhkan izin akses. Jika tidak tersedia, gunakan pilihan gambar QR.</p>
       <form id="download-form" class="download-form">
         <label for="download-input">Link download atau token</label>
         <input id="download-input" type="text" placeholder="Tempel link atau token 64 karakter" autocomplete="off" required>
@@ -80,8 +87,9 @@
       <button class="back-button" type="button" data-back>← Kembali</button>
     </section>
 
-    <footer><span>dspQR Transfer v0.2.0</span><span>File tetap tersimpan sampai pemilik menghapusnya.</span></footer>
+    <footer><span>dspQR Transfer v0.3.0</span><span>File tetap tersimpan sampai pemilik menghapusnya.</span></footer>
   </main>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
