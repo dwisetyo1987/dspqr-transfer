@@ -72,11 +72,6 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   const file = fileInput.files[0];
   if (!file) return;
-  if (file.size > 100 * 1024 * 1024) {
-    message.textContent = "Ukuran file melebihi batas 100 MB.";
-    message.className = "message error";
-    return;
-  }
   const data = new FormData();
   data.append("file", file);
   button.disabled = true;
@@ -171,6 +166,23 @@ const qrReader = document.getElementById("qr-reader");
 const scannerStatus = document.getElementById("scanner-status");
 let qrScanner = null;
 let cameraRunning = false;
+let qrLibraryPromise = null;
+
+function loadQrLibrary() {
+  if (window.Html5Qrcode) return Promise.resolve();
+  if (qrLibraryPromise) return qrLibraryPromise;
+  qrLibraryPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js";
+    script.onload = () => window.Html5Qrcode ? resolve() : reject(new Error("Library QR tidak tersedia."));
+    script.onerror = () => reject(new Error("Gagal memuat modul QR. Periksa koneksi internet."));
+    document.head.appendChild(script);
+  }).catch((error) => {
+    qrLibraryPromise = null;
+    throw error;
+  });
+  return qrLibraryPromise;
+}
 
 function extractDownloadToken(value) {
   const raw = String(value || "").trim();
@@ -214,8 +226,10 @@ cameraButton.addEventListener("click", async () => {
     scannerStatus.textContent = "Kamera dihentikan.";
     return;
   }
-  if (!window.Html5Qrcode) {
-    scannerStatus.textContent = "Modul scanner gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.";
+  try {
+    await loadQrLibrary();
+  } catch (error) {
+    scannerStatus.textContent = error.message;
     scannerStatus.className = "hint error";
     return;
   }
@@ -243,9 +257,12 @@ cameraButton.addEventListener("click", async () => {
 qrImageInput.addEventListener("change", async () => {
   const file = qrImageInput.files && qrImageInput.files[0];
   if (!file) return;
-  if (!window.Html5Qrcode) {
-    scannerStatus.textContent = "Modul pembaca QR belum dimuat. Periksa koneksi internet.";
+  try {
+    await loadQrLibrary();
+  } catch (error) {
+    scannerStatus.textContent = error.message;
     scannerStatus.className = "hint error";
+    qrImageInput.value = "";
     return;
   }
   await stopQrCamera();
