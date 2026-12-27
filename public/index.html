@@ -16,19 +16,30 @@
 
     <section class="hero">
       <p class="eyebrow">SIMPLE · PRIVATE · FAST</p>
-      <h1>Kirim file lewat<br><span>QR Code.</span></h1>
-      <p class="intro">Upload file, bagikan QR Code, lalu pindai dari perangkat lain untuk mengunduhnya.</p>
+      <h1>Transfer file<br><span>pakai QR.</span></h1>
+      <p class="intro">Pilih cara menggunakan dspQR Transfer. Upload untuk membagikan file, atau Download untuk menerima file.</p>
     </section>
 
-    <section class="panel" aria-labelledby="upload-title">
+    <section class="mode-grid" id="mode-menu" aria-label="Pilih mode">
+      <button class="mode-card" type="button" data-mode="upload">
+        <span class="mode-icon">↑</span>
+        <strong>Upload</strong>
+        <span>Kirim file dan buat QR Code</span>
+        <b>Mulai upload →</b>
+      </button>
+      <button class="mode-card" type="button" data-mode="download">
+        <span class="mode-icon">↓</span>
+        <strong>Download</strong>
+        <span>Terima file dari QR atau link</span>
+        <b>Mulai download →</b>
+      </button>
+    </section>
+
+    <section class="panel mode-panel" id="upload-panel" hidden aria-labelledby="upload-title">
       <div class="panel-heading">
-        <div>
-          <p class="eyebrow">UPLOAD MODE</p>
-          <h2 id="upload-title">Pilih file</h2>
-        </div>
+        <div><p class="eyebrow">UPLOAD MODE</p><h2 id="upload-title">Pilih file</h2></div>
         <span class="limit">Maks. 100 MB</span>
       </div>
-
       <form id="upload-form">
         <label class="dropzone" for="file-input" id="dropzone">
           <span class="upload-icon">↑</span>
@@ -39,24 +50,37 @@
         <div class="file-preview" id="file-preview" hidden></div>
         <button class="primary-button" id="upload-button" type="submit">Upload dan buat QR <span>→</span></button>
       </form>
-
       <div class="progress-wrap" id="progress-wrap" hidden>
         <div class="progress-meta"><span id="progress-text">Mengunggah...</span><span id="progress-value">0%</span></div>
         <div class="progress-track"><div id="progress-bar"></div></div>
       </div>
-
       <p class="message" id="message" role="status"></p>
-
       <section class="result" id="result" hidden>
         <div class="result-title"><span class="success-mark">✓</span><div><strong>QR Code siap</strong><small>Scan untuk membuka halaman download</small></div></div>
         <img id="qr-image" alt="QR Code download file">
         <div class="result-file" id="result-file"></div>
         <div class="link-row"><input id="download-link" readonly aria-label="Download link"><button class="secondary-button" id="copy-button" type="button">Salin</button></div>
         <a class="secondary-button full-button" id="open-link" href="#" target="_blank" rel="noopener">Buka halaman download</a>
+        <button class="danger-button full-button" id="delete-button" type="button">Hapus file dan QR</button>
+        <p class="hint">Kunci hapus disimpan hanya di browser ini. Jangan hapus data browser sebelum file dihapus.</p>
       </section>
+      <button class="back-button" type="button" data-back>← Kembali</button>
     </section>
 
-    <footer><span>dspQR Transfer v0.1.0</span><span>File disimpan permanen sampai dihapus dari server.</span></footer>
+    <section class="panel mode-panel" id="download-panel" hidden aria-labelledby="download-title">
+      <p class="eyebrow">DOWNLOAD MODE</p>
+      <h2 id="download-title">Terima file</h2>
+      <p class="intro">Jika QR Code sudah dipindai, halaman download akan terbuka otomatis. Anda juga bisa menempelkan link atau token di bawah.</p>
+      <form id="download-form" class="download-form">
+        <label for="download-input">Link download atau token</label>
+        <input id="download-input" type="text" placeholder="Tempel link atau token 64 karakter" autocomplete="off" required>
+        <button class="primary-button" type="submit">Buka file <span>→</span></button>
+      </form>
+      <p class="message" id="download-message" role="status"></p>
+      <button class="back-button" type="button" data-back>← Kembali</button>
+    </section>
+
+    <footer><span>dspQR Transfer v0.2.0</span><span>File tetap tersimpan sampai pemilik menghapusnya.</span></footer>
   </main>
   <script src="/app.js"></script>
 </body>
