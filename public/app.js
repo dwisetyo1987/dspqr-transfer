@@ -189,7 +189,7 @@ function extractDownloadToken(value) {
   if (/^[a-f0-9]{64}$/i.test(raw)) return raw.toLowerCase();
   try {
     const parsed = new URL(raw);
-    const match = parsed.pathname.match(/^\\/d\\/([a-f0-9]{64})\\/?$/i);
+    const match = parsed.pathname.match(/^\/d\/([a-f0-9]{64})\/?$/i);
     if (match) return match[1].toLowerCase();
   } catch {}
   return null;
