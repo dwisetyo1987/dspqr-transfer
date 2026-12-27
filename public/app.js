@@ -6,20 +6,35 @@ const button = document.getElementById("upload-button");
 const message = document.getElementById("message");
 const progressWrap = document.getElementById("progress-wrap");
 const progressBar = document.getElementById("progress-bar");
-const progressText = document.getElementById("progress-text");
 const progressValue = document.getElementById("progress-value");
 const result = document.getElementById("result");
 const dropzone = document.getElementById("dropzone");
+const modeMenu = document.getElementById("mode-menu");
+const uploadPanel = document.getElementById("upload-panel");
+const downloadPanel = document.getElementById("download-panel");
+let activeToken = null;
+let activeOwnerKey = null;
+
+function showMode(mode) {
+  modeMenu.hidden = true;
+  uploadPanel.hidden = mode !== "upload";
+  downloadPanel.hidden = mode !== "download";
+}
+function showHome() {
+  modeMenu.hidden = false;
+  uploadPanel.hidden = true;
+  downloadPanel.hidden = true;
+}
+document.querySelectorAll("[data-mode]").forEach((el) =>
+  el.addEventListener("click", () => showMode(el.dataset.mode))
+);
+document.querySelectorAll("[data-back]").forEach((el) => el.addEventListener("click", showHome));
 
 function formatSize(bytes) {
   if (bytes < 1024) return bytes + " B";
   const units = ["KB", "MB", "GB"];
-  let value = bytes / 1024;
-  let index = 0;
-  while (value >= 1024 && index < units.length - 1) {
-    value /= 1024;
-    index++;
-  }
+  let value = bytes / 1024, index = 0;
+  while (value >= 1024 && index < units.length - 1) { value /= 1024; index++; }
   return value.toFixed(1) + " " + units[index];
 }
 
@@ -37,18 +52,12 @@ fileInput.addEventListener("change", () => {
   filePreview.hidden = false;
 });
 
-["dragenter", "dragover"].forEach((eventName) => {
-  dropzone.addEventListener(eventName, (event) => {
-    event.preventDefault();
-    dropzone.classList.add("dragover");
-  });
-});
-["dragleave", "drop"].forEach((eventName) => {
-  dropzone.addEventListener(eventName, (event) => {
-    event.preventDefault();
-    dropzone.classList.remove("dragover");
-  });
-});
+["dragenter", "dragover"].forEach((name) => dropzone.addEventListener(name, (event) => {
+  event.preventDefault(); dropzone.classList.add("dragover");
+}));
+["dragleave", "drop"].forEach((name) => dropzone.addEventListener(name, (event) => {
+  event.preventDefault(); dropzone.classList.remove("dragover");
+}));
 dropzone.addEventListener("drop", (event) => {
   if (event.dataTransfer.files.length) {
     fileInput.files = event.dataTransfer.files;
@@ -65,7 +74,6 @@ form.addEventListener("submit", (event) => {
     message.className = "message error";
     return;
   }
-
   const data = new FormData();
   data.append("file", file);
   button.disabled = true;
@@ -74,7 +82,7 @@ form.addEventListener("submit", (event) => {
   message.textContent = "";
   progressWrap.hidden = false;
   progressBar.style.width = "0%";
-  progressText.textContent = "Mengunggah file...";
+  document.getElementById("progress-text").textContent = "Mengunggah file...";
 
   const xhr = new XMLHttpRequest();
   xhr.open("POST", "/api/upload");
@@ -94,9 +102,11 @@ form.addEventListener("submit", (event) => {
       message.className = "message error";
       return;
     }
+    const tokenMatch = response.downloadUrl.match(/\/d\/([a-f0-9]{64})$/);
+    activeToken = tokenMatch ? tokenMatch[1] : null;
+    activeOwnerKey = response.ownerKey || null;
     document.getElementById("qr-image").src = response.qrCode;
-    document.getElementById("result-file").textContent =
-      response.file.name + " · " + formatSize(response.file.size);
+    document.getElementById("result-file").textContent = response.file.name + " · " + formatSize(response.file.size);
     document.getElementById("download-link").value = response.downloadUrl;
     document.getElementById("open-link").href = response.downloadUrl;
     result.hidden = false;
@@ -114,12 +124,55 @@ form.addEventListener("submit", (event) => {
 
 document.getElementById("copy-button").addEventListener("click", async () => {
   const input = document.getElementById("download-link");
-  try {
-    await navigator.clipboard.writeText(input.value);
-    document.getElementById("copy-button").textContent = "Tersalin ✓";
-  } catch {
-    input.select();
-    document.execCommand("copy");
-    document.getElementById("copy-button").textContent = "Tersalin ✓";
+  try { await navigator.clipboard.writeText(input.value); }
+  catch { input.select(); document.execCommand("copy"); }
+  document.getElementById("copy-button").textContent = "Tersalin ✓";
+});
+
+document.getElementById("delete-button").addEventListener("click", async () => {
+  if (!activeToken || !activeOwnerKey) {
+    message.textContent = "Kunci penghapusan tidak tersedia. Upload ulang file untuk mendapatkan kunci baru.";
+    message.className = "message error";
+    return;
   }
+  if (!window.confirm("Hapus file ini secara permanen dari server? Link dan QR tidak akan berfungsi lagi.")) return;
+  const deleteButton = document.getElementById("delete-button");
+  deleteButton.disabled = true;
+  try {
+    const response = await fetch("/api/files/" + encodeURIComponent(activeToken), {
+      method: "DELETE",
+      headers: { "X-Owner-Key": activeOwnerKey }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Gagal menghapus file.");
+    result.hidden = true;
+    fileInput.value = "";
+    filePreview.hidden = true;
+    fileLabel.textContent = "Pilih file dari perangkat";
+    activeToken = null;
+    activeOwnerKey = null;
+    message.textContent = "File berhasil dihapus. QR dan link download sudah tidak berlaku.";
+    message.className = "message";
+  } catch (error) {
+    message.textContent = error.message;
+    message.className = "message error";
+  } finally {
+    deleteButton.disabled = false;
+  }
+});
+
+document.getElementById("download-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const raw = document.getElementById("download-input").value.trim();
+  const output = document.getElementById("download-message");
+  let token = raw;
+  try {
+    if (raw.includes("://")) token = new URL(raw).pathname.split("/").filter(Boolean).pop();
+  } catch {}
+  if (!/^[a-f0-9]{64}$/.test(token)) {
+    output.textContent = "Link atau token tidak valid. Pastikan Anda menyalin link dspQR dengan benar.";
+    output.className = "message error";
+    return;
+  }
+  window.location.href = "/d/" + encodeURIComponent(token);
 });
