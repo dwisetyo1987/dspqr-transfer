@@ -12,7 +12,6 @@ const UPLOAD_DIR = path.join(ROOT, "uploads");
 const DATA_DIR = path.join(ROOT, "data");
 const DB_FILE = path.join(DATA_DIR, "files.json");
 const PUBLIC_DIR = path.join(ROOT, "public");
-const MAX_FILE_SIZE = 100 * 1024 * 1024;
 
 for (const dir of [UPLOAD_DIR, DATA_DIR, PUBLIC_DIR]) fs.mkdirSync(dir, { recursive: true });
 if (!fs.existsSync(DB_FILE)) fs.writeFileSync(DB_FILE, "[]", "utf8");
@@ -56,14 +55,12 @@ const storage = multer.diskStorage({
   destination: (_req, _file, callback) => callback(null, UPLOAD_DIR),
   filename: (_req, _file, callback) => callback(null, crypto.randomBytes(24).toString("hex"))
 });
-const upload = multer({ storage, limits: { fileSize: MAX_FILE_SIZE, files: 1 } });
+const upload = multer({ storage, limits: { files: 1 } });
 
 app.post("/api/upload", (req, res) => {
   upload.single("file")(req, res, async (error) => {
     if (error) {
-      const message = error.code === "LIMIT_FILE_SIZE"
-        ? "Ukuran file melebihi batas 100 MB."
-        : error.message || "Upload gagal.";
+      const message = error.message || "Upload gagal.";
       return res.status(400).json({ error: message });
     }
     if (!req.file) return res.status(400).json({ error: "Pilih file terlebih dahulu." });
@@ -151,7 +148,7 @@ app.delete("/api/files/:token", (req, res) => {
 });
 
 app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok", app: "dspQR Transfer", version: "0.2.0" });
+  res.json({ status: "ok", app: "dspQR Transfer", version: "0.3.1" });
 });
 
 app.use((err, _req, res, _next) => {
@@ -161,5 +158,4 @@ app.use((err, _req, res, _next) => {
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`dspQR Transfer berjalan di http://0.0.0.0:${PORT}`);
-  console.log(`Batas upload: ${MAX_FILE_SIZE / 1024 / 1024} MB`);
 });
