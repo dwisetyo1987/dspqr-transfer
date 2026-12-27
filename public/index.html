@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>dspQR Transfer</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/">dsp<span>QR</span></a>
+      <span class="status"><i></i> File transfer</span>
+    </header>
+
+    <section class="hero">
+      <p class="eyebrow">SIMPLE · PRIVATE · FAST</p>
+      <h1>Kirim file lewat<br><span>QR Code.</span></h1>
+      <p class="intro">Upload file, bagikan QR Code, lalu pindai dari perangkat lain untuk mengunduhnya.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="upload-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">UPLOAD MODE</p>
+          <h2 id="upload-title">Pilih file</h2>
+        </div>
+        <span class="limit">Maks. 100 MB</span>
+      </div>
+
+      <form id="upload-form">
+        <label class="dropzone" for="file-input" id="dropzone">
+          <span class="upload-icon">↑</span>
+          <strong id="file-label">Pilih file dari perangkat</strong>
+          <span>Ketuk untuk mencari file</span>
+          <input id="file-input" name="file" type="file" required>
+        </label>
+        <div class="file-preview" id="file-preview" hidden></div>
+        <button class="primary-button" id="upload-button" type="submit">Upload dan buat QR <span>→</span></button>
+      </form>
+
+      <div class="progress-wrap" id="progress-wrap" hidden>
+        <div class="progress-meta"><span id="progress-text">Mengunggah...</span><span id="progress-value">0%</span></div>
+        <div class="progress-track"><div id="progress-bar"></div></div>
+      </div>
+
+      <p class="message" id="message" role="status"></p>
+
+      <section class="result" id="result" hidden>
+        <div class="result-title"><span class="success-mark">✓</span><div><strong>QR Code siap</strong><small>Scan untuk membuka halaman download</small></div></div>
+        <img id="qr-image" alt="QR Code download file">
+        <div class="result-file" id="result-file"></div>
+        <div class="link-row"><input id="download-link" readonly aria-label="Download link"><button class="secondary-button" id="copy-button" type="button">Salin</button></div>
+        <a class="secondary-button full-button" id="open-link" href="#" target="_blank" rel="noopener">Buka halaman download</a>
+      </section>
+    </section>
+
+    <footer><span>dspQR Transfer v0.1.0</span><span>File disimpan permanen sampai dihapus dari server.</span></footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
