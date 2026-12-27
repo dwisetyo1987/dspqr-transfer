@@ -249,6 +249,7 @@ qrImageInput.addEventListener("change", async () => {
     return;
   }
   await stopQrCamera();
+  qrReader.hidden = false;
   scannerStatus.textContent = "Membaca QR dari gambar...";
   scannerStatus.className = "hint";
   const imageScanner = new Html5Qrcode("qr-reader");
@@ -260,6 +261,7 @@ qrImageInput.addEventListener("change", async () => {
     scannerStatus.className = "hint error";
   } finally {
     try { await imageScanner.clear(); } catch {}
+    qrReader.hidden = true;
     qrImageInput.value = "";
   }
 });
