@@ -158,9 +158,38 @@ function renderSharePage(res, share) {
       <p class="sub">${label}</p>
       ${qrImg}
       <p class="sub" style="text-align:center;margin-bottom:4px">Kode berbagi 6 digit</p>
-      <div class="urlbox" style="font-size:2rem;font-weight:800;letter-spacing:.22em">${share.code}</div>
-      <p class="sub" style="text-align:center;margin:4px 0">Penerima dapat scan QR atau memasukkan kode ini.</p>
-      <div class="urlbox">${escapeHtml(shareUrl)}</div>
+      <div class="urlbox" id="shareCode" style="font-size:2rem;font-weight:800;letter-spacing:.22em">${share.code}</div>
+      <button class="btn secondary" type="button" onclick="copyText('${share.code}', this)">Salin Kode</button>
+      <p class="sub" style="text-align:center;margin:12px 0 4px">Penerima dapat scan QR atau memasukkan kode ini.</p>
+      <div class="urlbox" id="shareUrl">${escapeHtml(shareUrl)}</div>
+      <button class="btn secondary" type="button" onclick="copyText(document.getElementById('shareUrl').textContent, this)">Salin Link</button>
+      <p class="status" id="copyStatus" style="text-align:center"></p>
+      <script>
+        async function copyText(value, button) {
+          const status = document.getElementById('copyStatus');
+          try {
+            if (navigator.clipboard && window.isSecureContext) {
+              await navigator.clipboard.writeText(value);
+            } else {
+              const field = document.createElement('textarea');
+              field.value = value;
+              field.style.position = 'fixed';
+              field.style.opacity = '0';
+              document.body.appendChild(field);
+              field.select();
+              const ok = document.execCommand('copy');
+              field.remove();
+              if (!ok) throw new Error('copy failed');
+            }
+            const original = button.textContent;
+            button.textContent = 'Tersalin!';
+            status.textContent = 'Berhasil disalin ke clipboard.';
+            setTimeout(() => { button.textContent = original; }, 1600);
+          } catch {
+            status.textContent = 'Gagal menyalin. Silakan salin secara manual.';
+          }
+        }
+      </script>
       <form method="POST" action="/reset">
         <button class="btn secondary" type="submit">Bagikan File Baru</button>
       </form>
