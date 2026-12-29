@@ -128,7 +128,7 @@ function renderHomePage(res) {
     <p class="sub">Kirim file antarperangkat dengan mudah.</p>
     <p class="sub" style="margin-bottom:8px">
       <strong>Pengirim:</strong> Pilih file dan upload.<br>
-      <strong>Penerima:</strong> Scan QR Code atau masukkan kode 6 digit.
+      <strong>Penerima:</strong> Scan QR Code atau buka link HTTP yang dibagikan.
     </p>
     <p class="sub" style="font-size:.8rem;margin-bottom:24px">Pastikan kedua perangkat terhubung ke jaringan Wi-Fi yang sama.</p>
     <div class="drop" id="drop">Ketuk untuk memilih file<br>(bisa pilih banyak sekaligus)</div>
@@ -138,12 +138,12 @@ function renderHomePage(res) {
     <div id="fileSection" style="display:none">
       <p class="sub" style="margin-bottom:8px">File yang akan dibagikan:</p>
       <ul class="filelist" id="filelist"></ul>
-      <p class="sub" style="margin-top:12px">QR dan kode berbagi akan dibuat otomatis setelah semua file selesai diunggah.</p>
+      <p class="sub" style="margin-top:12px">QR Code dan link HTTP akan dibuat otomatis setelah semua file selesai diunggah.</p>
     </div>
   `, homeScript);
 }
 
-// Halaman setelah "Bagikan": tampilkan QR + URL pendek
+// Halaman setelah "Bagikan": tampilkan QR + URL HTTP pendek
 function renderSharePage(res, share) {
   const lanIp = getLanIp();
   const shareUrl = `http://${lanIp}:${PORT}/${share.code}`;
@@ -157,10 +157,7 @@ function renderSharePage(res, share) {
       <h1>Siap Dibagikan</h1>
       <p class="sub">${label}</p>
       ${qrImg}
-      <p class="sub" style="text-align:center;margin-bottom:4px">Kode berbagi 6 digit</p>
-      <div class="urlbox" id="shareCode" style="font-size:2rem;font-weight:800;letter-spacing:.22em">${share.code}</div>
-      <button class="btn secondary" type="button" onclick="copyText('${share.code}', this)">Salin Kode</button>
-      <p class="sub" style="text-align:center;margin:12px 0 4px">Penerima dapat scan QR atau memasukkan kode ini.</p>
+      <p class="sub" style="text-align:center;margin:12px 0 4px">Atau buka alamat HTTP berikut pada perangkat yang terhubung ke Wi-Fi yang sama:</p>
       <div class="urlbox" id="shareUrl">${escapeHtml(shareUrl)}</div>
       <button class="btn secondary" type="button" onclick="copyText(document.getElementById('shareUrl').textContent, this)">Salin Link</button>
       <p class="status" id="copyStatus" style="text-align:center"></p>
@@ -365,7 +362,7 @@ const server = http.createServer((req, res) => {
   // Halaman utama (pengelola)
   if (p === '/' || p === '/index') return renderHomePage(res);
 
-  // Halaman pemilik share: tampilkan QR, kode 6 digit, dan URL.
+  // Halaman pemilik share: tampilkan QR dan URL HTTP dengan kode 6 digit.
   const ownerShareMatch = p.match(/^\/share\/(\d{6})$/);
   if (ownerShareMatch) {
     const share = shares.get(ownerShareMatch[1]);
