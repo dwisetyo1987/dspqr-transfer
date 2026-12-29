@@ -157,7 +157,7 @@ function renderSharePage(res, share) {
       <h1>Siap Dibagikan</h1>
       <p class="sub">${label}</p>
       ${qrImg}
-      <p class="sub" style="text-align:center;margin:12px 0 4px">Scan QR Code atau buka link ini pada perangkat yang terhubung ke Wi-Fi yang sama.</p>
+      <p class="sub" style="text-align:center;margin:12px 0 4px">Scan QR Code atau buka link HTTP.</p>
       <div class="urlbox" id="shareUrl">${escapeHtml(shareUrl)}</div>
       <button class="btn secondary" type="button" onclick="copyText(document.getElementById('shareUrl').textContent, this)">Salin Link</button>
       <p class="status" id="copyStatus" style="text-align:center"></p>
