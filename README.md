@@ -1,22 +1,23 @@
 # dspQR Transfer
 
-QR File Transfer Web Application — upload a file, generate a QR code, and download it from another device.
+Aplikasi transfer file melalui jaringan lokal (LAN). Pilih satu atau beberapa file dari browser, buat QR Code, lalu pindai QR dari perangkat lain yang terhubung ke jaringan Wi-Fi yang sama.
 
-## Features
+## Fitur
 
-- Home screen with separate Upload and Download modes.
-- Upload files up to 100 MB and generate a QR download link.
-- Random 256-bit download token; only its SHA-256 hash is stored.
-- Per-file owner key; only the uploader holding that key can delete the file.
-- Permanent storage until manually deleted.
-- LAN access for devices on the same Wi-Fi network.
+- Upload beberapa file sekaligus melalui browser.
+- QR Code dengan alamat IP LAN dan kode berbagi 6 digit.
+- Penerima dapat mengunduh satu file secara langsung.
+- Banyak file dapat diunduh sekaligus dalam satu arsip ZIP.
+- Hapus file dari daftar sebelum membuat sesi berbagi.
+- Upload file hingga 2 GB per file.
+- Tidak memerlukan Express atau database eksternal untuk menjalankan server utama.
 
-## Requirements
+## Persyaratan
 
-- Node.js 18 or newer
+- Node.js 18 atau lebih baru
 - npm
 
-## Run on Android Termux
+## Menjalankan di Android Termux
 
 ```sh
 pkg update
@@ -27,21 +28,26 @@ npm install
 npm start
 ```
 
-Open http://127.0.0.1:3000 on the host device. For another device on the same Wi-Fi, use the host phone's Wi-Fi IP address and port 3000.
+Buka alamat LAN yang ditampilkan di terminal, misalnya `http://192.168.1.28:3000`. Perangkat penerima harus berada pada jaringan lokal yang sama dan membuka QR/link yang dihasilkan.
 
-## Delete behavior
+Untuk mengganti port:
 
-After upload, the browser receives a one-time owner key and keeps it in page memory for the current session. Use **Hapus file dan QR** in the upload result to permanently delete the file and invalidate its QR/download link. The server stores only a hash of this owner key. If the page is refreshed or closed before deletion, the owner key is lost and the file cannot be deleted through this UI; keep the upload result page open until you delete it, or upload again if necessary.
+```sh
+PORT=8000 npm start
+```
 
-## Storage and deployment
+## Penyimpanan dan perilaku sesi
 
-- Files: `uploads/`
-- Metadata: `data/files.json`
-- Both directories are excluded from Git.
-- Links do not expire. Anyone with the download link can download the file.
-- Back up both storage directories. Local Termux storage is not cloud storage.
-- Do not expose this development server directly to the public internet. Public deployment needs HTTPS, access controls, rate limiting, upload quotas, backups, and persistent hosted storage.
+- File yang diunggah disimpan pada folder `received/`.
+- Daftar sesi berbagi disimpan di memori proses Node.js.
+- File yang sudah diunggah tetap berada di folder `received/` sampai dihapus secara manual atau oleh pengelola file.
+- Sesi dan kode QR tidak bertahan setelah server dihentikan atau dimulai ulang. Buat sesi berbagi baru setelah restart.
+- Aplikasi ini dirancang untuk jaringan lokal tepercaya. Siapa pun yang memiliki kode/link aktif dapat mengunduh file yang dibagikan.
 
-## Version
+## Catatan batas upload
 
-MVP 0.2.0 — Upload/Download landing screen and owner-key protected deletion.
+Server menolak upload jika header Content-Length melebihi 2 GB. Pastikan ruang penyimpanan perangkat mencukupi. Pembuatan ZIP saat ini membaca isi file ke memori, sehingga ZIP berisi file besar dapat membutuhkan RAM yang signifikan.
+
+## Versi
+
+0.2.0 — Menggunakan implementasi LAN File Transfer terbaru berbasis Node.js HTTP.
