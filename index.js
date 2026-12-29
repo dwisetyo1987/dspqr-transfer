@@ -151,7 +151,9 @@ function renderSharePage(res, share) {
       <div class="urlbox" style="font-size:2rem;font-weight:800;letter-spacing:.22em">${share.code}</div>
       <p class="sub" style="text-align:center;margin:4px 0">Penerima dapat scan QR atau memasukkan kode ini.</p>
       <div class="urlbox">${escapeHtml(shareUrl)}</div>
-      <a class="btn secondary" href="/">Bagikan file lain</a>
+      <form method="POST" action="/reset">
+        <button class="btn secondary" type="submit">Bagikan File Baru</button>
+      </form>
     `);
   });
 }
@@ -298,6 +300,23 @@ const server = http.createServer((req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end('{"ok":true}');
     } else {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Tidak ditemukan');
+    }
+    return;
+  }
+
+  // Mulai sesi berbagi baru: hapus file lama dan batalkan semua kode share sebelumnya.
+  if (p === '/reset' && req.method === 'POST') {
+    try {
+      shares.clear();
+      for (const name of fs.readdirSync(UPLOAD_DIR)) {
+        const target = path.join(UPLOAD_DIR, name);
+        fs.rmSync(target, { recursive: true, force: true });
+      }
+      console.log('File lama dan sesi share berhasil dibersihkan.');
+      res.writeHead(303, { Location: '/' }).end();
+    } catch (err) {
+      console.error('Gagal membersihkan folder received:', err);
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Gagal membersihkan file lama');
     }
     return;
   }
