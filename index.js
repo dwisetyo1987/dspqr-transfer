@@ -53,7 +53,7 @@ function isFileIn(dir, name) {
   // storedName dibuat oleh server: basename saja, tanpa path, dengan batas
   // 220 karakter agar prefix timestamp + nama file (maks. 150) tetap utuh.
   if (typeof name !== 'string' || !name || name.length > 220) return false;
-  if (name !== path.basename(name) || !/^[a-zA-Z0-9._\\- ]+$/.test(name)) return false;
+  if (name !== path.basename(name) || !/^[a-zA-Z0-9._ -]+$/.test(name)) return false;
   const baseDir = path.resolve(dir);
   const filePath = path.resolve(baseDir, name);
   if (path.dirname(filePath) !== baseDir) return false;
