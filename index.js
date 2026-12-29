@@ -119,8 +119,8 @@ function escapeHtml(s) {
 function renderHomePage(res) {
   sendPage(res, 'LAN File Transfer', `
     <h1>LAN File Transfer</h1>
-    <p class="sub">Pilih file dari perangkat ini, lalu bagikan lewat QR code.<br>
-    Perangkat lain cukup scan untuk mengunduh.</p>
+    <p class="sub">Pilih satu atau beberapa file. Setelah upload selesai, QR code dan kode berbagi 6 digit dibuat otomatis.<br>
+    Penerima cukup scan QR atau membuka link untuk mengunduh.</p>
     <div class="drop" id="drop">Ketuk untuk memilih file<br>(bisa pilih banyak sekaligus)</div>
     <input type="file" id="file" multiple hidden>
     <div class="bar" id="bar"><div id="fill"></div></div>
@@ -128,7 +128,7 @@ function renderHomePage(res) {
     <div id="fileSection" style="display:none">
       <p class="sub" style="margin-bottom:8px">File yang akan dibagikan:</p>
       <ul class="filelist" id="filelist"></ul>
-      <button class="btn bigbtn" id="shareBtn">Bagikan</button>
+      <p class="sub" style="margin-top:12px">QR dan kode berbagi akan dibuat otomatis setelah semua file selesai diunggah.</p>
     </div>
   `, homeScript);
 }
@@ -147,9 +147,11 @@ function renderSharePage(res, share) {
       <h1>Siap Dibagikan</h1>
       <p class="sub">${label}</p>
       ${qrImg}
+      <p class="sub" style="text-align:center;margin-bottom:4px">Kode berbagi 6 digit</p>
+      <div class="urlbox" style="font-size:2rem;font-weight:800;letter-spacing:.22em">${share.code}</div>
+      <p class="sub" style="text-align:center;margin:4px 0">Penerima dapat scan QR atau memasukkan kode ini.</p>
       <div class="urlbox">${escapeHtml(shareUrl)}</div>
-      <a class="btn secondary" href="/s/${share.code}">Lihat tampilan penerima</a>
-      <a class="btn secondary" href="/" style="margin-top:8px">Kembali</a>
+      <a class="btn secondary" href="/">Bagikan file lain</a>
     `);
   });
 }
@@ -162,27 +164,21 @@ function renderReceiverPage(res, share) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Sesi tidak ditemukan atau file sudah dihapus');
     return;
   }
-  if (files.length === 1) {
-    // Langsung unduh otomatis lewat meta refresh
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
-<meta http-equiv="refresh" content="0;url=/d/${share.code}/${files[0].id}">
-<title>Mengunduh...</title><style>${pageStyle}</style></head>
-<body><div class="card"><h1>Mengunduh...</h1>
-<p class="sub">${escapeHtml(files[0].name)}</p>
-<p class="empty">Unduhan dimulai otomatis.</p></div></body></html>`);
-    return;
-  }
-  const items = files.map((f) =>
-    `<li><a href="/d/${share.code}/${f.id}" style="display:flex;justify-content:space-between;gap:12px;padding:14px 16px;margin-bottom:8px;background:#334155;border-radius:10px;color:#e2e8f0;text-decoration:none">
-      <span style="word-break:break-all">${escapeHtml(f.name)}</span>
-      <span style="color:#94a3b8;font-size:.8rem;align-self:center;flex-shrink:0">${formatBytes(f.size)}</span></a></li>`).join('');
-  sendPage(res, 'Unduh File', `
-    <h1>File Siap Diunduh</h1>
-    <p class="sub">Ketuk file untuk mengunduh, atau ambil semuanya sekaligus</p>
-    <a class="btn" href="/d/${share.code}/all">Unduh semua (ZIP)</a>
-    <ul class="filelist" style="margin-top:16px">${items}</ul>
-  `);
+  // Penerima langsung mengunduh: satu file = file asli, banyak file = ZIP otomatis.
+  const target = files.length === 1
+    ? `/d/${share.code}/${files[0].id}`
+    : `/d/${share.code}/all`;
+  const description = files.length === 1
+    ? escapeHtml(files[0].name)
+    : `${files.length} file akan diunduh dalam satu arsip ZIP.`;
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+  res.end(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="1;url=${target}">
+<title>Menyiapkan unduhan...</title><style>${pageStyle}</style></head>
+<body><div class="card"><h1>Menyiapkan unduhan...</h1>
+<p class="sub">${description}</p>
+<p class="empty">Unduhan akan dimulai otomatis. Jika tidak dimulai, <a href="${target}" style="color:#10b981">ketuk di sini</a>.</p></div></body></html>`);
 }
 
 // ---------- Upload handler ----------
@@ -309,7 +305,15 @@ const server = http.createServer((req, res) => {
   // Halaman utama (pengelola)
   if (p === '/' || p === '/index') return renderHomePage(res);
 
-  // Halaman share (menampilkan QR + URL pendek)
+  // Halaman pemilik share: tampilkan QR, kode 6 digit, dan URL.
+  const ownerShareMatch = p.match(/^\/share\/(\d{6})$/);
+  if (ownerShareMatch) {
+    const share = shares.get(ownerShareMatch[1]);
+    if (!share) return res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Sesi tidak ditemukan');
+    return renderSharePage(res, share);
+  }
+
+  // API membuat sesi share setelah semua file selesai diunggah.
   if (p === '/share' && req.method === 'POST') {
     let body = '';
     req.on('data', (c) => { body += c; });
@@ -385,9 +389,8 @@ const fill = document.getElementById('fill');
 const statusEl = document.getElementById('status');
 const fileSection = document.getElementById('fileSection');
 const filelist = document.getElementById('filelist');
-const shareBtn = document.getElementById('shareBtn');
-
 const pending = []; // { name, storedName, size }
+let uploading = false;
 
 drop.addEventListener('click', () => fileInput.click());
 fileInput.addEventListener('change', () => uploadFiles(Array.from(fileInput.files)));
@@ -420,7 +423,10 @@ function esc(s) {
 }
 
 function uploadFiles(files) {
-  if (!files.length) return;
+  if (!files.length || uploading) return;
+  uploading = true;
+  pending.splice(0, pending.length);
+  fileSection.style.display = 'none';
   bar.style.display = 'block';
   statusEl.classList.remove('done','err');
   let done = 0;
@@ -443,16 +449,18 @@ function uploadFiles(files) {
         if (done === files.length) {
           fill.style.width = '100%';
           statusEl.classList.add('done');
-          statusEl.textContent = 'Selesai! ' + files.length + ' file diunggah.';
+          statusEl.textContent = 'Upload selesai. Membuat QR code dan kode berbagi...';
           renderList();
-          setTimeout(() => { bar.style.display = 'none'; fill.style.width = '0'; }, 600);
+          createShare();
         }
       } else {
+        uploading = false;
         statusEl.classList.add('err');
-        statusEl.textContent = 'Gagal mengunggah ' + file.name;
+        statusEl.textContent = 'Gagal mengunggah ' + file.name + '. Pilih ulang file untuk mencoba lagi.';
       }
     });
     xhr.addEventListener('error', () => {
+      uploading = false;
       statusEl.classList.add('err');
       statusEl.textContent = 'Koneksi terputus saat mengunggah ' + file.name;
     });
@@ -460,18 +468,29 @@ function uploadFiles(files) {
   });
 }
 
-shareBtn.addEventListener('click', () => {
-  if (!pending.length) return;
-  shareBtn.disabled = true;
+function createShare() {
+  if (!pending.length) {
+    uploading = false;
+    statusEl.classList.add('err');
+    statusEl.textContent = 'Tidak ada file berhasil diunggah.';
+    return;
+  }
   fetch('/share', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ files: pending.map((f) => ({ name: f.name, storedName: f.storedName })) }),
-  }).then((r) => r.json()).then((r) => {
-    if (r.ok) window.location.href = '/s/' + r.code;
-    else { statusEl.classList.add('err'); statusEl.textContent = 'Gagal membuat sesi share.'; shareBtn.disabled = false; }
-  }).catch(() => { statusEl.classList.add('err'); statusEl.textContent = 'Gagal terhubung ke server.'; shareBtn.disabled = false; });
-});
+  }).then(async (r) => {
+    if (!r.ok) throw new Error(await r.text());
+    return r.json();
+  }).then((r) => {
+    if (!r.ok) throw new Error('Gagal membuat sesi share.');
+    window.location.href = '/share/' + r.code;
+  }).catch((err) => {
+    uploading = false;
+    statusEl.classList.add('err');
+    statusEl.textContent = err.message || 'Gagal membuat sesi share.';
+  });
+}
 `;
 
 // ---------- Start ----------
