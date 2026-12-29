@@ -124,8 +124,13 @@ function escapeHtml(s) {
 function renderHomePage(res) {
   sendPage(res, 'LAN File Transfer', `
     <h1>LAN File Transfer</h1>
-    <p class="sub">Pilih satu atau beberapa file. Setelah upload selesai, QR code dan kode berbagi 6 digit dibuat otomatis.<br>
-    Penerima cukup scan QR atau membuka link untuk mengunduh.</p>
+    <p class="sub" style="margin-bottom:8px">Developed by Dwi Setyo Prabowo</p>
+    <p class="sub">Kirim file antarperangkat dengan mudah.</p>
+    <p class="sub" style="margin-bottom:8px">
+      <strong>Pengirim:</strong> Pilih file dan upload.<br>
+      <strong>Penerima:</strong> Scan QR Code atau masukkan kode 6 digit.
+    </p>
+    <p class="sub" style="font-size:.8rem;margin-bottom:24px">Pastikan kedua perangkat terhubung ke jaringan Wi-Fi yang sama.</p>
     <div class="drop" id="drop">Ketuk untuk memilih file<br>(bisa pilih banyak sekaligus)</div>
     <input type="file" id="file" multiple hidden>
     <div class="bar" id="bar"><div id="fill"></div></div>
