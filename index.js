@@ -50,8 +50,13 @@ function newShareCode() {
 }
 
 function isFileIn(dir, name) {
-  const filePath = path.join(dir, name);
-  if (!filePath.startsWith(dir)) return false;
+  // storedName dibuat oleh server: basename saja, tanpa path, dengan batas
+  // 220 karakter agar prefix timestamp + nama file (maks. 150) tetap utuh.
+  if (typeof name !== 'string' || !name || name.length > 220) return false;
+  if (name !== path.basename(name) || !/^[a-zA-Z0-9._\\- ]+$/.test(name)) return false;
+  const baseDir = path.resolve(dir);
+  const filePath = path.resolve(baseDir, name);
+  if (path.dirname(filePath) !== baseDir) return false;
   try { return fs.statSync(filePath).isFile(); } catch { return false; }
 }
 
@@ -294,7 +299,9 @@ const server = http.createServer((req, res) => {
 
   // API hapus file yang sudah diupload tapi belum dibagikan
   if (p.startsWith('/delete/') && req.method === 'POST') {
-    const storedName = safeName(decodeURIComponent(p.slice('/delete/'.length)));
+    let storedName;
+    try { storedName = decodeURIComponent(p.slice('/delete/'.length)); }
+    catch { res.writeHead(400).end('Nama file tidak valid'); return; }
     if (isFileIn(UPLOAD_DIR, storedName)) {
       try { fs.unlinkSync(path.join(UPLOAD_DIR, storedName)); } catch {}
       res.writeHead(200, { 'Content-Type': 'application/json' }).end('{"ok":true}');
@@ -343,7 +350,9 @@ const server = http.createServer((req, res) => {
         const entries = files
           .filter((f) => f && typeof f.storedName === 'string' && typeof f.name === 'string')
           .map((f) => {
-            const storedName = safeName(f.storedName);
+            // Jangan panggil safeName() di sini: storedName sudah dibuat server
+            // dan bisa >150 karakter karena mengandung prefix timestamp + nama file.
+            const storedName = f.storedName;
             if (!isFileIn(UPLOAD_DIR, storedName)) return null;
             return { id: crypto.randomBytes(6).toString('hex'), name: safeName(f.name), storedName, size: fs.statSync(path.join(UPLOAD_DIR, storedName)).size };
           })
