@@ -40,7 +40,8 @@ PORT=8000 npm start
 
 - File yang diunggah disimpan pada folder `received/`.
 - Daftar sesi berbagi disimpan di memori proses Node.js.
-- File yang sudah diunggah tetap berada di folder `received/` sampai dihapus secara manual atau oleh pengelola file.
+- File yang sudah diunggah disimpan di folder `received/`.
+- Tombol **Bagikan File Baru** menghapus file pada sesi sebelumnya dan membatalkan kode berbagi lama sebelum kembali ke halaman pemilihan file.
 - Sesi dan kode QR tidak bertahan setelah server dihentikan atau dimulai ulang. Buat sesi berbagi baru setelah restart.
 - Aplikasi ini dirancang untuk jaringan lokal tepercaya. Siapa pun yang memiliki kode/link aktif dapat mengunduh file yang dibagikan.
 
