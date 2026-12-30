@@ -164,7 +164,7 @@ function renderSharePage(res, share) {
     const qrImg = err ? '' : `<div class="qrwrap"><img src="${qrData}" alt="QR code" width="240" height="240"></div>`;
     const files = getShareFiles(share);
     const label = files.length > 1
-      ? `${files.length} file siap dibagikan (penerima otomatis mendapat ZIP)`
+      ? `${files.length} file siap dibagikan (ZIP)`
       : files.length === 1 ? '1 file siap dibagikan' : 'Tidak ada file';
     sendPage(res, 'Bagikan', `
       <h1>Siap Dibagikan</h1>
