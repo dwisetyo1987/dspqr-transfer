@@ -139,8 +139,8 @@ function renderHomePage(res) {
       <p class="byline">By Dwi Setyo Prabowo</p>
       <p class="tagline">"Kirim file antarperangkat dengan mudah."</p>
       <div class="instructions">
-        <strong>1.</strong> Pilih file dan upload.<br>
-        <strong>2.</strong> Scan QR Code atau buka link HTTP.
+        <strong>1.</strong> Pilih file.<br>
+        <strong>2.</strong> Pindai Kode QR atau buka link.
       </div>
       <p class="wifi-note">Pastikan kedua perangkat terhubung ke jaringan Wi-Fi yang sama.</p>
     </header>
