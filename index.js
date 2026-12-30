@@ -75,7 +75,18 @@ const pageStyle = `
          min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
   .card { background:#1e293b; border-radius:16px; padding:32px 24px; width:100%; max-width:440px;
           box-shadow:0 8px 32px rgba(0,0,0,.4); }
-  h1 { font-size:1.25rem; font-weight:600; margin-bottom:4px; }
+  h1 { font-size:clamp(1.8rem, 7vw, 2.35rem); font-weight:800; line-height:1.12;
+       letter-spacing:-.045em; margin-bottom:7px; color:#f8fafc; }
+  .hero { text-align:center; margin-bottom:24px; }
+  .byline { color:#10b981; font-size:.78rem; font-weight:700; letter-spacing:.09em;
+            text-transform:uppercase; margin-bottom:20px; }
+  .tagline { color:#cbd5e1; font-size:1rem; font-weight:500; line-height:1.5;
+             margin:0 auto 20px; }
+  .instructions { text-align:left; background:#0f172a; border:1px solid #334155;
+                  border-radius:12px; padding:15px 16px; color:#cbd5e1;
+                  font-size:.9rem; line-height:1.8; margin-bottom:12px; }
+  .instructions strong { color:#f8fafc; }
+  .wifi-note { color:#94a3b8; font-size:.78rem; line-height:1.5; margin:0 4px 24px; }
   .sub { color:#94a3b8; font-size:.875rem; margin-bottom:24px; line-height:1.5; }
   .drop { border:2px dashed #475569; border-radius:12px; padding:28px 16px; text-align:center;
           color:#94a3b8; margin:16px 0; cursor:pointer; transition:border-color .15s, color .15s; }
@@ -123,14 +134,16 @@ function escapeHtml(s) {
 // Halaman utama: pilih file, kelola daftar, mulai share
 function renderHomePage(res) {
   sendPage(res, 'LAN File Transfer', `
-    <h1>LAN File Transfer</h1>
-    <p class="sub" style="margin-bottom:8px">Developed by Dwi Setyo Prabowo</p>
-    <p class="sub">Kirim file antarperangkat dengan mudah.</p>
-    <p class="sub" style="margin-bottom:8px">
-      <strong>Pengirim:</strong> Pilih file dan upload.<br>
-      <strong>Penerima:</strong> Scan QR Code atau buka link HTTP yang dibagikan.
-    </p>
-    <p class="sub" style="font-size:.8rem;margin-bottom:24px">Pastikan kedua perangkat terhubung ke jaringan Wi-Fi yang sama.</p>
+    <header class="hero">
+      <h1>LAN File Transfer</h1>
+      <p class="byline">By Dwi Setyo Prabowo</p>
+      <p class="tagline">"Kirim file antarperangkat dengan mudah."</p>
+      <div class="instructions">
+        <strong>Pengirim:</strong> Pilih file dan upload.<br>
+        <strong>Penerima:</strong> Scan QR Code atau buka link HTTP.
+      </div>
+      <p class="wifi-note">Pastikan kedua perangkat terhubung ke jaringan Wi-Fi yang sama.</p>
+    </header>
     <div class="drop" id="drop">Ketuk untuk memilih file<br>(bisa pilih banyak sekaligus)</div>
     <input type="file" id="file" multiple hidden>
     <div class="bar" id="bar"><div id="fill"></div></div>
